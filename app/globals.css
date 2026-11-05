@@ -182,31 +182,73 @@ kbd{font-family:var(--mono)}
   .top-brand .brand-mk{width:28px;height:28px;border-radius:8px}
   .top-brand .bn{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
   .top-title{display:none}
+  /* 상단 막대는 화면 위에 붙여 둔다 — 긴 화면 어디서든 메뉴·통합 검색·인원 설정을 바로 쓴다(넓은 화면은 사이드 메뉴가 붙어 있음).
+     z-index 40: 서랍(70)·서랍 가림막(65)보다 아래, 본문의 따라다니는 목차(.stoc 20)보다 위.
+     backdrop-filter·transform을 주지 않는다 — 막대 안의 통합 검색 창(position:fixed)이 화면 대신 막대에 갇힌다 */
+  .topbar{position:sticky;top:0}
+  /* 막대 안 단추에 초점이 갈 때(Tab, 서랍·검색 창·인원 창을 닫고 초점을 되돌릴 때) 브라우저는 그 단추가
+     scroll-padding-top(=막대 높이) 영역에 가려졌다고 보고 화면을 수백 px 끌어올린다 — 막대는 붙어 있어 보이는데도.
+     스크롤 계산에 쓰는 상자만 막대 높이만큼 아래로 옮겨 '이미 보임'으로 판정되게 한다(실제 위치·모양은 그대로) */
+  .menu-btn,.top-brand,.topbar .pal-trigger,.hc-pill,.top-tools .icon-btn{
+    scroll-margin-top:calc(0px - var(--topbar-h));scroll-margin-bottom:var(--topbar-h);
+  }
+  /* 641~1099px에서도 한 줄에 들도록 검색 버튼의 기본 폭을 줄인다(남는 폭만큼 늘어난다) */
+  .topbar .pal-trigger{flex-basis:160px}
+  /* 인원 창이 낮은 화면(가로로 돌린 휴대폰)에서 아래로 잘리지 않게 창 안에서 스크롤 */
+  .hc-pop{
+    max-height:calc(100vh - var(--topbar-h) - 16px);max-height:calc(100dvh - var(--topbar-h) - 16px);
+    overflow-y:auto;overscroll-behavior:contain;
+  }
 }
 html.nav-lock{overflow:hidden}
-/* '맨 위로' 단추(app/to-top.js) — 상단 막대가 따라오지 않는 좁은 화면에서 긴 목록을 한참 내려갔을 때만 */
-.to-top{display:none}
+/* 통합 검색 창이 열린 동안 뒤 화면 스크롤 잠금(command-palette.js) — 좁은 화면에서만.
+   넓은 화면은 지금처럼 잠그지 않는다(스크롤 막대가 사라지며 본문이 옆으로 밀리지 않게) */
+@media (max-width:1099.98px){ html.pal-lock{overflow:hidden} }
+/* 잠그면 사라지는 스크롤 막대의 자리를 남긴다 — 스크롤 막대가 폭을 차지하던 PC 창에서만 JS가 붙인다
+   (site-nav.js·command-palette.js). 1100px 미만 창에서 뒤 화면과 상단 막대가 15px 옆으로 밀렸다 돌아오지 않게 */
+html.nav-gutter,html.pal-gutter{scrollbar-gutter:stable}
+/* 고정된 상단 막대 높이 — 1100px 미만에서만 값이 있다(넓은 화면은 막대가 따라오지 않으므로 0).
+   site-nav.js의 TopbarHeight가 실측값을 --topbar-real에 넣고, 그 전에는 줄 수에 맞춘 대략값을 쓴다.
+   앵커 이동·scrollIntoView·키보드 초점 이동(scroll-padding)과 본문의 sticky 요소(.stoc·aside.side·.upd-side)가 이만큼 비켜 선다 */
+:root{--topbar-h:0px}
 @media (max-width:1099.98px){
-  .to-top{
-    position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;
-    display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;
-    background:var(--surface);border:1px solid var(--border2);color:var(--ink);box-shadow:var(--shadow-pop);
-  }
-  .to-top:hover{background:var(--surface2)}
-  .to-top svg{transform:rotate(-90deg)}
+  :root{--topbar-h:var(--topbar-real,65px)}
+  html{scroll-padding-top:var(--topbar-h)}
+  /* 따로 여백을 정하지 않은 앵커 대상(조문 화면의 카드 제목 등)도 막대 밑에 딱 붙지 않게.
+     :where라 .qa·.ob·.case 같은 개별 scroll-margin 규칙이 늘 이긴다 */
+  :where([id]){scroll-margin-top:12px}
+  /* Shift+Tab으로 위로 올라갈 때 초점 테두리(바깥 4px)가 막대 밑에 깔리지 않게 조금 띄운다 */
+  :where(a[href],button,summary,input,select,textarea){scroll-margin-top:6px}
 }
-@media print{ .to-top{display:none !important} }
-/* 휴대폰: 1줄 메뉴·이름·인원, 2줄 넓은 검색 */
+@media (max-width:640px){ :root{--topbar-h:var(--topbar-real,57px)} }
+@media print{ :root{--topbar-h:0px} }
+/* 휴대폰: 고정 막대가 화면을 덜 가리게 한 줄로 — [메뉴][표시·이름] … [검색][인원 알약].
+   검색은 돋보기 아이콘 단추로 줄이고, 즐겨찾기는 서랍 메뉴(소식 묶음)에 있으므로 막대에서 뺀다 */
 @media (max-width:640px){
-  .topbar{gap:10px 8px;padding-top:10px;padding-bottom:10px}
-  .topbar .pal-trigger{order:3;flex:1 1 100%;max-width:none}
-  .top-tools{gap:6px}
+  .topbar{flex-wrap:nowrap;gap:8px;padding-top:8px;padding-bottom:8px}
+  /* 아주 큰 인원 수(5자리)처럼 그래도 모자라면 이름 끝을 말줄임으로 */
+  .top-brand .bn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .topbar .pal-trigger{
+    flex:none;position:relative;justify-content:center;width:38px;height:38px;max-width:none;margin-left:auto;padding:0;
+    background:var(--surface);border-radius:var(--r-ctl);color:var(--ink-mid);cursor:pointer;
+  }
+  .topbar .pal-trigger:hover{background:var(--surface2);color:var(--ink)}
+  .topbar .pal-trigger svg{color:inherit}
+  /* '통합 검색 …' 글자는 화면에서만 감춘다 — 단추 이름으로 읽힌다(aria-label을 따로 두지 않음) */
+  .topbar .pal-trigger .pt-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .top-tools{gap:6px;margin-left:0}
+  .top-tools .icon-btn{display:none}
   /* 한 줄에 들도록 '우리 회사'는 화면에서만 감춘다(읽어 주기에는 남김) */
   .hc-pill .hp-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 @media (max-width:380px){
+  .topbar{gap:6px}
+  .top-brand{gap:7px}
   .top-brand .bn{font-size:14px}
-  .top-tools .icon-btn{display:none}
+}
+/* 320px대: 이름 글자는 화면에서만 감추고 표시(아이콘)는 남긴다 — 링크 이름으로 읽힌다 */
+@media (max-width:340px){
+  .top-brand .bn{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 
 /* 메뉴 바로 가기 목록(홈 바로 가기·판정 도우미 목록이 쓴다) */
@@ -426,6 +468,103 @@ main.home{padding-top:32px}
 .month-item .md{font-size:12.5px;color:var(--ink2);flex:1 1 260px}
 .month-item .mw{font-size:12px;color:var(--accent-ink);white-space:nowrap;font-weight:500}
 
+/* ── 4대보험 요율표(.ins-*) ──
+   홈('한눈에 보는 기준' 아래)과 노무 계산기에 같은 표(app/insurance-rates.js). 흰 카드 안 표, 숫자는 오른쪽 정렬 · mono.
+   800px 이하는 가로 스크롤 없이 행마다 카드로 쌓고, 칸 앞에 이름표(.ins-lbl)를 단다(그보다 좁은 표는 참고 칸이 260px 아래로 좁아져 글이 쪼개졌다).
+   인쇄 때도 표 그대로 싣는다. */
+.ins-sec{margin-top:32px;min-width:0}
+.hd .ins-sec{margin-top:0}
+.ins-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.ins-table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55;color:var(--ink-mid)}
+.ins-table th,.ins-table td{padding:14px 16px;text-align:left;vertical-align:top;font-weight:400}
+.ins-table thead th{
+  padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);
+  font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap;
+}
+.ins-table tbody tr + tr > *{border-top:1px solid var(--divider)}
+.ins-table .ins-num{text-align:right;width:12%}
+.ins-table .ins-ref{width:44%}
+.ins-n{font-size:14.5px;font-weight:700;color:var(--ink)}
+.ins-part{display:block;font-size:13px;font-weight:600;color:var(--ink-mid)}
+.ins-base{display:block;margin-top:3px;font-size:12px;font-weight:500;color:var(--ink3)}
+.ins-val{display:block}
+.ins-v{
+  display:block;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:16px;font-weight:600;
+  line-height:1.4;letter-spacing:-.01em;color:var(--ink-strong);white-space:nowrap;
+}
+.ins-v.tx{font-family:var(--sans);font-size:14px;letter-spacing:0}
+.ins-none{display:block;font-size:13px;line-height:1.6;color:var(--ink3)}
+.ins-sub{display:block;margin-top:2px;font-size:12px;line-height:1.5;color:var(--ink3)}
+.ins-lbl{display:none}
+/* 참고 칸 */
+.ins-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ins-notes li{line-height:1.55}
+.ins-notes li.muted{color:var(--ink2)}
+.ins-ref a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
+.ins-ref a:hover{color:var(--accent-hover)}
+.ins-tiers{list-style:none;margin:0 0 8px;padding:0}
+.ins-tiers li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed var(--border)}
+.ins-tiers li > span:first-child{min-width:0}
+.ins-tv{flex:none;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:600;color:var(--ink-strong)}
+.ins-basis{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:10px 0 0;font-size:12px;line-height:1.55}
+.ins-basis-l{font-weight:600;color:var(--ink3)}
+/* 근거 링크는 회색이라 주변 글과 색으로 구분되지 않으므로 흐린 밑줄로 링크임을 드러낸다 */
+.ins-basis a{color:var(--ink2);text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:2px}
+.ins-basis a:hover{color:var(--accent-ink);text-decoration-color:currentColor}
+/* 근로자 공제 합계 */
+.ins-sum{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;padding:12px 16px;
+  background:var(--accent-soft);border-top:1px solid var(--accent-line);font-size:13px;line-height:1.55;color:var(--ink-mid);
+}
+.ins-sum-k{font-weight:700;color:var(--ink)}
+.ins-sum-v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px;font-weight:700;color:var(--accent-ink);white-space:nowrap}
+.ins-sum-f{flex:1 1 320px;min-width:0;font-size:12.5px;color:var(--ink2)}
+/* 표 아래 안내 */
+.ins-foot{list-style:none;margin:10px 2px 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.ins-foot li{position:relative;padding-left:12px}
+.ins-foot li::before{content:"";position:absolute;left:2px;top:.75em;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+.ins-foot a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
+.ins-foot a:hover{color:var(--accent-hover)}
+/* 태블릿 폭과 인쇄(A4 폭이 약 720px) — 숫자 칸을 좁혀 참고 칸에 자리를 준다 */
+@media (min-width:801px) and (max-width:900px), print{
+  .ins-table th,.ins-table td{padding:12px 10px}
+  .ins-table th:first-child,.ins-table td:first-child{padding-left:14px}
+  .ins-table th:last-child,.ins-table td:last-child{padding-right:14px}
+  .ins-v{font-size:14.5px}
+}
+@media screen and (max-width:800px){
+  /* 표 → 행마다 카드(인쇄는 폭과 상관없이 표 그대로) */
+  .ins-card{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+  .ins-table,.ins-table tbody,.ins-table tr,.ins-table th,.ins-table td{display:block;width:auto}
+  .ins-table thead{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ins-table tbody{display:flex;flex-direction:column;gap:10px}
+  .ins-table tbody tr{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+  .ins-table tbody tr + tr > *{border-top:0}
+  .ins-table tbody th{padding:12px 16px 10px;background:var(--surface2);border-bottom:1px solid var(--divider)}
+  .ins-table .ins-num,.ins-table .ins-ref{width:auto}
+  .ins-n{font-size:15px}
+  .ins-part{display:inline;margin-left:6px}
+  .ins-table tbody td{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 16px}
+  .ins-table tbody td + td{border-top:1px solid var(--divider)}
+  .ins-lbl{display:block;flex:none;padding-top:1px;font-size:12.5px;font-weight:600;line-height:1.6;color:var(--ink2)}
+  .ins-table td.ins-num .ins-val{min-width:0;text-align:right}
+  .ins-table td.ins-ref{display:block;padding:10px 16px 14px}
+  .ins-table td.ins-ref .ins-lbl{margin-bottom:6px}
+  /* 두 줄로 쌓인 근거 링크도 누르기 간격 24px 이상 */
+  .ins-basis a{padding:3px 0}
+  .ins-sum{margin-top:10px;border:1px solid var(--accent-line);border-radius:var(--r-card)}
+}
+@media print{
+  .ins-card{box-shadow:none}
+  /* 표가 한 쪽보다 길어 새 쪽에서 시작하고, 행은 쪼개지 않는다(쪽 사이에서 행 이름 없이 이어지지 않게) */
+  .ins-sec{break-before:page}
+  .ins-sec .hd-sec-head{break-after:avoid}
+  .ins-table tr,.ins-sum,.ins-foot li{break-inside:avoid}
+  .ins-sum{background:none}
+  /* 배경은 인쇄되지 않으므로 글머리 점을 글자로 */
+  .ins-foot li::before{content:"·";top:0;width:auto;height:auto;background:none;color:var(--ink3)}
+}
+
 /* ── 검색 ────────────────────────────────────── */
 .searchbar{position:relative}
 .searchbar .ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none}
@@ -472,7 +611,8 @@ main.home{padding-top:32px}
 /* ── 본문 레이아웃 ───────────────────────────── */
 main{padding:32px 0 56px}
 .cols{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px;align-items:start;margin-top:26px}
-aside.side{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;padding-right:4px}
+/* --topbar-h: 1100px 미만에서 화면 위에 붙은 상단 막대 높이(넓은 화면은 0) — 그 아래에 붙는다 */
+aside.side{position:sticky;top:calc(var(--topbar-h) + 20px);max-height:calc(100vh - var(--topbar-h) - 40px);overflow-y:auto;padding-right:4px}
 @media (max-width:920px){
   /* minmax(0,…) — 가로로 미는 알약 줄의 내용 폭이 열을 넓혀 화면 밖으로 넘치지 않게 */
   .cols{grid-template-columns:minmax(0,1fr)}
@@ -940,6 +1080,7 @@ aside.side{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:aut
 .fg a{font-size:12.5px;color:var(--ink2);text-decoration:none}
 .fg a:hover{color:var(--accent-ink);text-decoration:underline}
 .foot-note{padding-top:18px}
+.site-foot .made-by{margin-top:10px;color:var(--ink3);font-size:12px}
 @media (max-width:820px){ .foot-groups{grid-template-columns:repeat(2,minmax(0,1fr))} }
 
 /* ── 사업장 규모 설정 ───────────────────────── */
@@ -967,6 +1108,33 @@ aside.side{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:aut
 .hc-clear:hover{color:var(--accent-ink);border-color:var(--accent-line);background:var(--accent-soft)}
 .hc-presets{display:flex;gap:6px;flex-wrap:wrap}
 .hc-note{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.65}
+
+/* ── 노무법전 머리·한 줄 인원(.law-head, .hc-line) ──
+   머리는 목록 화면 공통(.topic-head)을 그대로 쓰고 아래 여백만 줄인다 — 휴대폰에서 첫 조문이 예전(큰 인원 상자)보다 멀어지지 않게.
+   한 줄 인원 상태(app/headcount-line.js)는 흰 카드 한 줄: 사용자 아이콘 + 문장 + 오른쪽 단추(상단 막대의 인원 창을 연다).
+   저장값을 읽기 전(.wait)에는 카드만 그리고 속은 감춰 같은 높이를 잡아 둔다 */
+.law-head{margin-bottom:16px}
+.law-head p{text-wrap:balance}
+.hc-line{
+  display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:8px 10px 8px 14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow);
+}
+.hc-line.wait>*{visibility:hidden}
+.hcl-ic{flex:none;color:var(--accent)}
+.hcl-t{flex:1 1 auto;min-width:0;margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-mid);text-wrap:balance}
+/* line-height:1 — 고정폭 글꼴의 숫자가 줄 높이를 1px 키워 빈 문장 자리보다 카드가 커지지 않게 */
+.hcl-t b{font-family:var(--mono);font-weight:600;color:var(--accent-ink);font-variant-numeric:tabular-nums;line-height:1}
+.hcl-btn{flex:none;min-height:30px;color:var(--accent-ink);font-weight:600;white-space:nowrap}
+/* 문장·단추 글자를 한 칸에 겹친다 — 감춘 쪽(.hcl-ghost, 인원 없을 때의 문장·'인원 설정')이 높이와 단추 폭을 잡는다 */
+.hcl-t{display:grid;align-items:center}
+.hcl-btn{display:inline-grid;place-items:center}
+.hcl-t>*,.hcl-btn>*{grid-area:1/1}
+.hcl-ghost{visibility:hidden}
+@media (max-width:640px){
+  .hc-line{gap:9px;padding:8px 8px 8px 12px}
+  .hcl-t{font-size:13px}
+}
+@media print{ .hc-line{display:none !important} }
 
 /* 규모에 맞지 않는 항목(app/scope-filter.js·browse-client.js가 .out-of-scope를 붙임).
    불투명도로 흐리면 글자 대비가 4.5:1 아래로 떨어져(미적용 배지 2.4:1) 꼭 읽어야 할 '미적용'이 가장 안 보인다 —
@@ -1341,13 +1509,17 @@ body.hide-out-of-scope .doc:has(.badge.scope.off){display:none}
 @media (max-width:420px){ .ys-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
 
 /* ── 따라다니는 목차 ── */
-.stoc{position:sticky;top:0;z-index:20;display:flex;gap:7px;flex-wrap:wrap;padding:10px 0;margin:4px 0 22px;background:var(--bg);border-bottom:1px solid var(--border)}
+/* top: 1100px 미만에서는 화면 위에 붙은 상단 막대(--topbar-h) 바로 아래에 붙는다 */
+.stoc{position:sticky;top:var(--topbar-h);z-index:20;display:flex;gap:7px;flex-wrap:wrap;padding:10px 0;margin:4px 0 22px;background:var(--bg);border-bottom:1px solid var(--border)}
 .stoc .tag.on{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent-line);font-weight:700}
 .stoc-n{margin-left:5px;font-family:var(--mono);font-size:11px;font-weight:400}
-/* 목차 높이(sticky-toc.js가 실측값으로 덮어씀)만큼 앵커 대상에 여백을 줘 제목이 목차 뒤에 숨지 않게 한다 */
+/* 목차 높이(sticky-toc.js가 실측값으로 덮어씀)만큼 앵커 대상에 여백을 줘 제목이 목차 뒤에 숨지 않게 한다
+   (1100px 미만에서 그 위의 상단 막대 높이는 html의 scroll-padding-top이 따로 더한다) */
 :root{--stoc-h:56px}
 .gloss-group,.tl-year,.gloss-item,.tl-item{scroll-margin-top:calc(var(--stoc-h) + 8px)}
-@media (max-width:640px){
+/* 휴대폰, 그리고 낮은 화면(가로로 돌린 휴대폰·작은 태블릿, 1100px 미만 × 높이 500px 이하)은 한 줄 가로 스크롤.
+   낮은 화면에서 두 줄로 접히면 위에 붙은 상단 막대와 합쳐 화면의 3분의 1 넘게 늘 가린다 */
+@media (max-width:640px), (max-width:1099.98px) and (max-height:500px){
   .stoc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0}
   .stoc::-webkit-scrollbar{display:none}
   .stoc .tag{flex:none}
@@ -1394,6 +1566,9 @@ body.hide-out-of-scope .doc:has(.badge.scope.off){display:none}
    툴팁 위로 마우스를 옮겨도 사라지지 않도록 아래쪽 6px 틈을 보이지 않는 다리로 메운다. */
 .term .tip{display:none;position:absolute;left:0;bottom:100%;z-index:30;min-width:200px;max-width:min(320px,calc(100vw - 32px));margin-bottom:6px;padding:8px 11px;font-size:12px;font-weight:500;line-height:1.55;color:var(--ink);background:var(--surface);border:1px solid var(--border2);border-radius:8px;box-shadow:var(--shadow-pop);white-space:normal;pointer-events:auto;cursor:default}
 .term .tip::before{content:"";position:absolute;left:0;right:0;top:100%;height:8px}
+/* 화면 위쪽(상단 막대 바로 아래)의 용어는 툴팁을 아래로 연다 — 위로 열면 막대(z-index 40) 밑에 깔린다(tip-dismiss.js가 붙임) */
+.term.tip-down .tip{bottom:auto;top:100%;margin:6px 0 0}
+.term.tip-down .tip::before{top:auto;bottom:100%}
 .term:hover .tip,.term:focus-visible .tip{display:block}
 @media (hover:none){ .term .tip{display:none !important} }
 html{overflow-x:clip}
@@ -1524,7 +1699,7 @@ mark{background:var(--hl);color:inherit;padding:0 1px;border-radius:2px}
 
 /* ── 이번 주 바뀐 것 ── */
 .upd-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
-.upd-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px}
+.upd-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(var(--topbar-h) + 16px)}
 /* 한 열로 쌓이면 문서 순서 그대로(이번 주 → 지난 기록 → RSS·30일 안에 시행) — 화면의 주 내용이 먼저 나온다 */
 @media (max-width:960px){ .upd-layout{grid-template-columns:minmax(0,1fr)} .upd-side{position:static} }
 /* 사이드 메뉴(256px)가 펼쳐지는 1100~1279px에서는 본문 칸이 좁아 오른쪽 칸을 줄인다 */
@@ -1712,7 +1887,7 @@ mark{background:var(--hl);color:inherit;padding:0 1px;border-radius:2px}
 
 /* ── 리뷰 반영(2026-10-22) ── */
 /* 오른쪽 칸이 화면보다 길어지면 칸 안에서 스크롤 */
-@media (min-width:961px){ .upd-side{max-height:calc(100vh - 32px);overflow-y:auto} }
+@media (min-width:961px){ .upd-side{max-height:calc(100vh - var(--topbar-h) - 32px);overflow-y:auto} }
 /* 달라지는 노동법: 긴 적용 대상 문구가 화면 밖으로 넘치지 않게 */
 .tl-scope{white-space:normal;overflow-wrap:anywhere}
 /* 인쇄: 누르는 용도의 요소는 빼고, 카드는 쪽 경계에서 쪼개지지 않게 */

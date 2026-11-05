@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useHeadcount } from './headcount-context';
-import HeadcountBar from './headcount-bar';
+import HeadcountLine from './headcount-line';
 import { applies, thresholdLabel } from '../lib/headcount';
 import { asset } from '../lib/site';
 import CardScale from './card-scale';
@@ -244,7 +244,8 @@ export default function BrowseClient({ provisions, categories, laws, cards, base
 
   return (
     <>
-      <HeadcountBar hint="인원을 넣으면 우리 회사에 적용되는 조문만 가려 볼 수 있습니다." />
+      {/* 인원 입력은 상단 막대의 인원 창 한 곳에서 — 여기서는 지금 기준만 한 줄로 알리고 그 창을 연다 */}
+      <HeadcountLine />
 
       <div className="searchbar">
         <svg className="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -296,7 +297,7 @@ export default function BrowseClient({ provisions, categories, laws, cards, base
             <p className="tgl-note">
               {headcount
                 ? `상시 ${headcount}명 기준 — 아래 분야·법령 숫자는 적용되는 조문만 셉니다. 켜면 적용되지 않는 조문을 목록에서도 뺍니다.`
-                : '위에서 상시 근로자 수를 넣으면 적용 여부를 표시합니다.'}
+                : '위 인원 설정에서 상시 근로자 수를 넣으면 적용 여부를 표시합니다.'}
             </p>
           </section>
 

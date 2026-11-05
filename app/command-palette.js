@@ -72,20 +72,27 @@ export default function CommandPalette() {
       .catch(() => setItems([]));
   }, [open, items]);
 
+  /* 열린 동안 뒤 화면 스크롤 잠금은 body가 아니라 html의 클래스로 건다(CSS html.pal-lock, 1100px 미만에서만).
+     html에 overflow-x:clip이 있어 body의 overflow:hidden은 화면 스크롤을 막지 못하고 body 자신을 스크롤 상자로 만든다 —
+     그러면 화면 위에 붙은 상단 막대(sticky)가 문서 맨 위 제자리로 튀어 사라진다 */
   useEffect(() => {
+    const root = document.documentElement;
     if (open) {
       setQ('');
       setSel(0);
       setTimeout(() => inputRef.current?.focus(), 0);
-      document.body.style.overflow = 'hidden';
+      /* 스크롤 막대가 폭을 차지하는 PC 창이면 그 자리를 남겨 뒤 화면이 옆으로 밀리지 않게 한다(CSS html.pal-gutter) —
+         잠그기 전에 재야 한다. 막대가 없던 짧은 화면·겹쳐 그려지는 휴대폰에는 남기지 않는다 */
+      if (window.innerWidth > root.clientWidth) root.classList.add('pal-gutter');
+      root.classList.add('pal-lock');
     } else {
-      document.body.style.overflow = '';
+      root.classList.remove('pal-lock', 'pal-gutter');
       /* 처음 마운트할 때는 비어 있어 아무 일도 없다. 결과를 골라 다른 화면으로 가면 그 버튼이 없어졌을 수 있어 연결된 것만 */
       const back = lastFocus.current;
       lastFocus.current = null;
       if (back && back !== document.body && back.isConnected) back.focus?.();
     }
-    return () => { document.body.style.overflow = ''; };
+    return () => root.classList.remove('pal-lock', 'pal-gutter');
   }, [open]);
 
   const results = items ? (q.trim() ? search(items, q) : items.filter((it) => it.g === '메뉴')) : [];

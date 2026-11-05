@@ -13,19 +13,41 @@ export default function HeadcountPill() {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const btn = useRef(null);
+  /* 다른 단추가 'hc:open' 사건으로 창을 열었으면 그 단추 — Esc로 닫을 때 초점을 돌려줄 곳 */
+  const opener = useRef(null);
   const path = usePathname();
 
   useEffect(() => setOpen(false), [path]);
+
+  /* 화면 안의 다른 단추(노무법전의 한 줄 인원 상태 등)가 이 창을 열 수 있게 한다.
+     상단 막대가 스크롤에 가려져 있으면 먼저 맨 위로 올린다(움직임 줄이기 설정이면 html의 scroll-behavior가 바로 이동으로 바꾼다) */
+  useEffect(() => {
+    const onOpen = (e) => {
+      opener.current = e.detail?.opener || null;
+      const bar = root.current?.closest('.topbar') || btn.current;
+      if (bar && bar.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 });
+      setOpen(true);
+    };
+    window.addEventListener('hc:open', onOpen);
+    return () => window.removeEventListener('hc:open', onOpen);
+  }, []);
+
+  /* 열림·닫힘을 밖에 알린다 — 같은 창을 여는 다른 단추(headcount-line.js)도 aria-expanded를 이 알약과 같게 단다 */
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('hc:state', { detail: { open } }));
+  }, [open]);
+
   useEffect(() => {
     if (!open) return undefined;
-    root.current?.querySelector('.hc-pop input')?.focus();
+    /* 맨 위로 올라가는 중에 초점이 화면을 다시 끌어내리지 않게 preventScroll */
+    root.current?.querySelector('.hc-pop input')?.focus({ preventScroll: true });
     const onDown = (e) => {
       if (root.current && !root.current.contains(e.target)) setOpen(false);
     };
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       setOpen(false);
-      btn.current?.focus();
+      (opener.current?.isConnected ? opener.current : btn.current)?.focus();
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
@@ -50,7 +72,10 @@ export default function HeadcountPill() {
         className={`hc-pill${set ? ' set' : ''}`}
         aria-expanded={open}
         aria-controls={open ? 'hc-pop' : undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          opener.current = null;
+          setOpen((o) => !o);
+        }}
       >
         <Icon name="users" size={16} />
         {set ? (

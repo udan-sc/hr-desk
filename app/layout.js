@@ -4,10 +4,10 @@ import { Noto_Sans_KR, JetBrains_Mono } from 'next/font/google';
 import { stats, BASE_DATE } from '../lib/data';
 import { NAV_GROUPS, SITE_NAME, SITE_TAGLINE } from '../lib/modules';
 import { SITE_URL } from '../lib/site';
-import SiteNav, { NavProvider, AppSide, MenuButton, TopTitle, SkipLink } from './site-nav';
+import SiteNav, { NavProvider, AppSide, MenuButton, TopTitle, SkipLink, TopbarHeight } from './site-nav';
 import CommandPalette from './command-palette';
 import HeadcountPill from './headcount-pill';
-import ToTop from './to-top';
+import HashSettle from './hash-settle';
 import Icon from './nav-icons';
 import { HeadcountProvider } from './headcount-context';
 import { watchStatus, precedents, qa } from '../lib/platform';
@@ -21,6 +21,9 @@ const sans = Noto_Sans_KR({
   display: 'swap',
   variable: '--font-sans',
 });
+/* 바닥글의 제작자 표시와 <meta name="author">에 같이 쓴다 */
+const SITE_AUTHOR = '윤상철';
+
 const mono = JetBrains_Mono({
   weight: ['400', '500', '600'],
   subsets: ['latin'],
@@ -36,6 +39,8 @@ export const metadata = {
   },
   description: `노동법 조문 ${stats.provisions}개, 노무 계산기, 상황별 업무 절차, 법정 의무 캘린더, 규정·서식을 한곳에 모은 인사·총무 실무 도구. ${BASE_DATE} 시행 법령 기준.`,
   keywords: ['인사', '총무', '노무', '노동법', '근로기준법', '연차 계산', '퇴직금 계산', '법정 의무 교육', '5인 미만 사업장'],
+  authors: [{ name: SITE_AUTHOR }],
+  creator: SITE_AUTHOR,
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
@@ -81,6 +86,7 @@ export default function RootLayout({ children }) {
         <HeadcountProvider>
         <NavProvider>
         <SkipLink />
+        <HashSettle />
         {/* 골격(시안 C): 왼쪽 사이드 메뉴 + 오른쪽 본문 열(상단 막대 · 본문 · 바닥글) */}
         <div className="shell">
           <AppSide>
@@ -108,7 +114,9 @@ export default function RootLayout({ children }) {
           </AppSide>
 
           <div className="shell-main">
+            {/* 1100px 미만에서는 화면 위에 붙어 따라온다(CSS) — 높이는 TopbarHeight가 재서 --topbar-real로 알린다 */}
             <header className="topbar">
+              <TopbarHeight />
               <MenuButton />
               <Link className="top-brand" href="/">
                 <span className="brand-mk" aria-hidden="true">
@@ -129,7 +137,6 @@ export default function RootLayout({ children }) {
             <div id="main-content" className="shell-body" tabIndex={-1}>
               {children}
             </div>
-            <ToTop />
 
             <footer className="site-foot">
               <div className="wrap">
@@ -166,6 +173,7 @@ export default function RootLayout({ children }) {
                       법령 원문 자동 확인: {watchStatus.checkedAt.replace(/-0?/g, '. ')}. · 매일 국가법령정보센터 기준으로 개정 여부를 확인합니다.
                     </p>
                   )}
+                  <p className="made-by">제작자 : {SITE_AUTHOR}</p>
                 </div>
               </div>
             </footer>

@@ -78,5 +78,20 @@ eq('퇴직금 윤년366일', severancePay({ hireDate: '2023-12-31', leaveDate: '
 eq('5인미만 한도경고없음', overtimePay({ monthlyOrdinary: 2700000, otHours: 80, under5: true }).warnings.length, 0);
 eq('5인이상 한도경고', overtimePay({ monthlyOrdinary: 2700000, otHours: 80 }).warnings.length, 1);
 
+// D. 4대보험 요율표(lib/insurance-rates.js) — 근로자·사업주 몫은 전체의 절반, 비율 13.14%·13.90%는 복지부 발표값, 0.4724%·9.72%는 계산값과 같아야 한다
+//    (상수끼리 비교라 자료가 낡았는지는 잡지 못한다 — 해마다 lib/insurance-rates.js 머리 주석의 일정대로 다시 볼 것)
+const ins = await import('../lib/insurance-rates.js');
+eq('국민연금 절반', [ins.NPS.worker * 2, ins.NPS.employer * 2], [ins.NPS.total, ins.NPS.total]);
+eq('건강보험 절반', [ins.NHIS.worker * 2, ins.NHIS.employer * 2], [ins.NHIS.total, ins.NHIS.total]);
+eq('실업급여 절반', [ins.UE.worker * 2, ins.UE.employer * 2], [ins.UE.total, ins.UE.total]);
+eq('장기요양 비율(13.14%)', ins.LTC_RATIO, 0.1314);
+eq('장기요양 근로자 몫(약 0.4724%)', ins.LTC_SHARE, 0.4724);
+eq('근로자 공제 합계(약 9.72%)', ins.WORKER_TOTAL, 9.72);
+eq('건강보험 상·하한 절반', [ins.NHIS_LIMITS.cap / 2, ins.NHIS_LIMITS.floor / 2], [4591740, 10080]);
+eq('표시 형식', [ins.pct(ins.LTC_RATIO * 100), ins.pct(ins.NHIS.worker), ins.won(ins.NPS_LIMITS.ceil)], ['13.14%', '3.595%', '6,590,000원']);
+eq('2027 장기요양 비율(복지부 13.90%)', [ins.LTC_NEXT_RATIO, ins.rpct(ins.LTC_NEXT_RATIO)], [0.139, '13.90%']);
+eq('2027 장기요양 각 몫(약 0.4997%)', ins.LTC_NEXT_SHARE, 0.4997);
+eq('비율 표시(소수 둘째자리)', ins.rpct(ins.LTC_RATIO), '13.14%');
+
 console.log(fail === 0 ? '\nALL PASS' : `\n${fail} FAILED`);
 process.exit(fail ? 1 : 0);

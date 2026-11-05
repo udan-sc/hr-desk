@@ -111,11 +111,15 @@ export function AppSide({ children }) {
 
     document.addEventListener('keydown', onKey);
     mq.addEventListener?.('change', onMq);
-    document.documentElement.classList.add('nav-lock');
+    const root = document.documentElement;
+    /* 스크롤 막대가 폭을 차지하는 PC 창이면, 잠그며 사라지는 막대 자리를 남겨 뒤 화면이 옆으로 밀리지 않게 한다(CSS html.nav-gutter).
+       막대가 없던 짧은 화면·막대가 화면 위에 겹쳐 그려지는 휴대폰에는 남기지 않는다(남기면 거꾸로 좁아진다) */
+    if (window.innerWidth > root.clientWidth) root.classList.add('nav-gutter');
+    root.classList.add('nav-lock');
     return () => {
       document.removeEventListener('keydown', onKey);
       mq.removeEventListener?.('change', onMq);
-      document.documentElement.classList.remove('nav-lock');
+      root.classList.remove('nav-lock', 'nav-gutter');
     };
   }, [open, close]);
 
@@ -175,6 +179,27 @@ export default function SiteNav({ groups, counts = {} }) {
       ))}
     </nav>
   );
+}
+
+/* 상단 막대의 실제 높이를 --topbar-real에 넣는다. 1100px 미만에서는 막대가 화면 위에 붙어 있으므로(CSS)
+   앵커·초점 이동(html의 scroll-padding-top)과 본문의 따라다니는 목차·거름 칸이 이 높이만큼 비켜 선다.
+   글꼴이 늦게 오거나 화면 폭이 바뀌어 막대 높이가 달라져도 따라가도록 ResizeObserver로 잰다. 그리는 것은 없다 */
+export function TopbarHeight() {
+  useEffect(() => {
+    const bar = document.querySelector('.topbar');
+    if (!bar) return undefined;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty('--topbar-real', `${bar.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(set);
+    ro.observe(bar, { box: 'border-box' });
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty('--topbar-real');
+    };
+  }, []);
+  return null;
 }
 
 /* 상단 막대 왼쪽의 지금 위치(넓은 화면) — 사이드 메뉴에서 강조된 항목과 같은 이름 */

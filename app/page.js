@@ -12,6 +12,7 @@ import CardScale from './card-scale';
 import CardHead from './home-card';
 import HomeToday from './home-today';
 import Icon from './nav-icons';
+import InsuranceRates from './insurance-rates';
 
 export const metadata = {
   alternates: { canonical: '/' },
@@ -34,7 +35,7 @@ const QUICK = [
    검색은 상단 막대의 통합 검색(Ctrl K)이 맡는다.
    배치: 머리(오늘 날짜·기준일·바로 판정)
          → [이번 달 챙길 일 · 곧 시행 · 오늘의 인사노무 이슈 | 우리 회사 기준 · 이번 주 바뀐 것 · 고용노동부 발표]
-         → 한눈에 보는 기준. 좁아지면 왼쪽 열, 오른쪽 열 순서대로 한 줄씩 쌓인다.
+         → 한눈에 보는 기준 → 4대보험 요율. 좁아지면 왼쪽 열, 오른쪽 열 순서대로 한 줄씩 쌓인다.
    이번 달 할 일은 달마다 1~9건으로 들쭉날쭉해 소식을 두 카드로 나눠 양쪽 열 높이를 맞췄다. */
 export default function HomePage() {
   const quick = QUICK.filter((q) => wizards.some((w) => w.key === q.key));
@@ -156,6 +157,9 @@ export default function HomePage() {
           </div>
           <p className="hd-foot">카드를 누르면 근거 조문으로 이동합니다.</p>
         </section>
+
+        {/* 4대보험 요율 — 자료는 lib/insurance-rates.js, 노무 계산기에도 같은 표 */}
+        <InsuranceRates id="insurance-rates" />
       </div>
     </main>
   );

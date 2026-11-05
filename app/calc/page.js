@@ -3,6 +3,7 @@ import { calculators } from '../../lib/platform';
 import { BASE_DATE } from '../../lib/data';
 import PageSearch from '../page-search';
 import Icon from '../nav-icons';
+import InsuranceRates from '../insurance-rates';
 
 export const metadata = {
   title: '노무 계산기',
@@ -22,7 +23,8 @@ export default function CalcIndexPage() {
             지점)를 함께 보여줍니다. 입력값은 저장되지 않고 브라우저 안에서만 계산됩니다.
           </p>
         </header>
-        <PageSearch item=".topic-card" placeholder="예: 퇴직금, 연차, 수당" />
+        {/* 4대보험 요율표도 한 덩어리로 찾는다 — '건강보험'을 찾으면 계산기 대신 표가 남는다 */}
+        <PageSearch item=".topic-card, #insurance-rates" placeholder="예: 퇴직금, 연차, 4대보험" />
 
         <div className="topic-grid">
           {calculators.map((c) => (
@@ -37,6 +39,9 @@ export default function CalcIndexPage() {
             </Link>
           ))}
         </div>
+
+        {/* 급여 공제·예산에 같이 보는 4대보험 요율(홈과 같은 표) */}
+        <InsuranceRates id="insurance-rates" />
       </div>
     </main>
   );
