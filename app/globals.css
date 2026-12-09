@@ -1269,15 +1269,18 @@ body.hide-out-of-scope .doc:has(.badge.scope.off){display:none}
   font:inherit;background:none;border:0;border-radius:9px;
   padding:9px 10px;cursor:pointer;color:var(--ink);
 }
-.pal-item.on{background:var(--accent-soft)}
-.pal-item .pal-g{
+/* 고른 항목은 옅은 바탕만으로는 잘 안 보여(대비 1.1:1) 청록 테두리를 함께 — 윈도 고대비 모드에서도 남는다 */
+.pal-item.on{background:var(--accent-soft);outline:1px solid var(--accent);outline-offset:-1px}
+/* Tab으로 결과 단추에 초점이 오면 선택 테두리(1px)보다 굵게 — 초점이 왔는지 구분되게 */
+.pal-item.on:focus-visible{outline-width:2px;outline-offset:-2px}
+.pal-item .pal-g,.lp-opt .pal-g{
   flex:none;margin-top:1px;font-size:10.5px;font-weight:700;letter-spacing:.04em;
   color:var(--ink3);background:var(--surface2);border:1px solid var(--border);
   border-radius:5px;padding:2px 7px;min-width:44px;text-align:center;
 }
-.pal-item.on .pal-g{color:var(--accent-ink);border-color:var(--accent-line);background:var(--surface)}
-.pal-item .pal-t{font-size:13.5px;font-weight:500;line-height:1.45;min-width:0}
-.pal-item .pal-d{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:1px}
+.pal-item.on .pal-g,.lp-opt.on .pal-g{color:var(--accent-ink);border-color:var(--accent-line);background:var(--surface)}
+.pal-item .pal-t,.lp-opt .pal-t{font-size:13.5px;font-weight:500;line-height:1.45;min-width:0}
+.pal-item .pal-d,.lp-opt .pal-d{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:1px}
 .pal-more{border-top:1px dashed var(--border);border-radius:0;margin-top:4px;padding-top:11px}
 .pal-foot{
   display:flex;gap:14px;padding:9px 15px;border-top:1px solid var(--border);
@@ -2021,3 +2024,143 @@ main:has(.psearch-cnt:not(:empty)) .cases-cnt{display:none}
   background:var(--surface2);border:1px solid var(--border);color:var(--ink-mid);font-size:12px;font-weight:500;line-height:1.5;white-space:nowrap;
 }
 .tier-when.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1 1 100%}
+
+/* ── 첫 화면(검색 포털, app/page.js) ──────────
+   주소로 들어오면 늘 먼저 보이는 화면. 사이드 메뉴·상단 막대 없이 한 장으로 — 이름·소개 → 큰 검색창 → 수록 자료 수
+   → 자주 쓰는 메뉴 8칸 → '오늘' 화면 단추 → 다른 메뉴. 바닥글은 다른 화면과 같이 둔다.
+   골격(layout.js)은 그대로 두고 이 화면이 있을 때만 :has로 감춘다(:has를 모르는 옛 브라우저는 메뉴가 보이는 채로 쓴다).
+   Ctrl K·'/'는 상단 통합 검색 창 대신 이 검색창으로 온다(landing-search.js). */
+.shell:has(.landing) > .app-side,
+.shell:has(.landing) .topbar{display:none}
+.landing{
+  min-height:100vh;min-height:100svh;display:flex;align-items:center;
+  padding:clamp(40px,8vh,88px) clamp(16px,4vw,40px) clamp(40px,7vh,72px);
+  background:radial-gradient(900px 420px at 50% -60px,var(--accent-soft),transparent 72%);
+}
+.lp{width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+.lp-head{display:flex;flex-direction:column;align-items:center;text-align:center}
+.lp-mk{
+  display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;
+  background:var(--accent);color:var(--on-accent);box-shadow:0 6px 18px rgba(15,118,110,.22);
+}
+.lp-title{margin:16px 0 0;font-size:clamp(30px,4.2vw,44px);line-height:1.2;font-weight:700;letter-spacing:-.03em;color:var(--ink-strong)}
+.lp-lead{margin:10px 0 0;font-size:clamp(15px,1.6vw,17px);line-height:1.6;color:var(--ink2)}
+
+/* 검색창 + 펼친 결과 */
+.lp-search{width:100%;max-width:680px;margin-top:28px}
+.lp-form{position:relative}
+.lp-box{
+  display:flex;align-items:center;gap:10px;height:58px;padding:0 7px 0 18px;
+  background:var(--surface);border:1px solid var(--border2);border-radius:14px;
+  box-shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);transition:border-color .15s,box-shadow .15s;
+}
+/* 투명 outline은 평소엔 안 보이고 윈도 고대비 모드에서만 시스템 색 초점 테두리로 그려진다 */
+.lp-box:focus-within{outline:2px solid transparent;outline-offset:2px;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft),0 4px 14px rgba(16,24,40,.06)}
+.lp-box > svg{flex:none;color:var(--ink3)}
+.lp-box input{flex:1;min-width:0;height:100%;font:inherit;font-size:16px;color:var(--ink);background:none;border:0;outline:none}
+.lp-box input:focus-visible{outline:none}
+.lp-box input::placeholder{color:var(--ink3)}
+.lp-go{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 18px;
+  border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;
+}
+.lp-go:hover{background:var(--accent-hover)}
+.lp-pop{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-pop);text-align:left;
+}
+.lp-pop[hidden]{display:none}
+.lp-note{margin:0;padding:12px 16px 4px;font-size:13px;line-height:1.6;color:var(--ink3)}
+.lp-list{list-style:none;margin:0;padding:6px;max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain;position:relative}
+.lp-opt{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--ink)}
+.lp-opt.on{background:var(--accent-soft);outline:1px solid var(--accent);outline-offset:-1px}
+.lp-opt .pal-t{font-size:14px}
+.lp-full{margin-top:4px;padding-top:11px;border-top:1px dashed var(--border);border-radius:0 0 9px 9px}
+.lp-ex{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-top:14px}
+.lp-ex-l{margin-right:2px;font-size:12.5px;color:var(--ink3)}
+.lp-chip{
+  height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+  color:var(--ink-mid);font:inherit;font-size:13px;cursor:pointer;transition:border-color .15s,background .15s,color .15s;
+}
+.lp-chip:hover{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
+.lp-hint{margin:10px 0 0;text-align:center;font-size:12px;line-height:1.6;color:var(--ink3)}
+.lp-hint kbd{
+  display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--border2);border-bottom-width:2px;border-radius:5px;
+  background:var(--surface);font-size:11px;line-height:17px;color:var(--ink-mid);text-align:center;
+}
+@media (hover:none),(pointer:coarse){ .lp-hint{display:none} }
+
+/* 수록 자료 수 */
+.lp-stats{
+  list-style:none;margin:24px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:6px 0;font-size:13.5px;color:var(--ink2);
+}
+.lp-stats li{display:inline-flex;align-items:center;white-space:nowrap}
+.lp-stats .lp-base{gap:5px}
+.lp-stats li + li::before{content:"";flex:none;width:3px;height:3px;margin:0 12px;border-radius:50%;background:var(--ctrl)}
+.lp-stats b{font-family:var(--mono);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.lp-stats .lp-base svg{color:var(--accent)}
+.lp-stats .lp-base b{font-weight:500;color:var(--ink-mid)}
+
+/* 자주 쓰는 메뉴 8칸 */
+.lp-tiles{width:100%;margin-top:36px}
+.lp-tiles ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lp-tiles li{display:flex}
+.lp-tile{
+  flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px 16px 15px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow);
+  color:var(--ink);text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s;
+}
+.lp-tile:hover{border-color:var(--accent-line);box-shadow:0 6px 16px rgba(16,24,40,.08);transform:translateY(-1px)}
+.lp-ic{
+  display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;margin-bottom:6px;border-radius:10px;
+  background:var(--accent-soft);color:var(--accent-ink);transition:background .15s,color .15s;
+}
+.lp-tile:hover .lp-ic{background:var(--accent);color:var(--on-accent)}
+.lp-tn{font-size:15px;font-weight:700;line-height:1.35;color:var(--ink)}
+.lp-tt{font-size:12.5px;line-height:1.5;color:var(--ink3)}
+
+/* '오늘' 화면으로 */
+.lp-today{
+  display:flex;align-items:center;gap:12px;margin-top:28px;padding:13px 18px 13px 16px;border-radius:12px;
+  background:var(--accent);color:var(--on-accent);text-decoration:none;box-shadow:0 6px 16px rgba(15,118,110,.2);transition:background .15s;
+}
+.lp-today:hover{background:var(--accent-hover)}
+.lp-today svg{flex:none}
+.lp-today-tx{display:flex;flex-direction:column;gap:1px;line-height:1.4;text-align:left}
+.lp-today-tx b{font-size:15px;font-weight:700}
+.lp-today-tx small{font-size:12.5px;opacity:.88}
+
+/* 다른 메뉴 */
+.lp-more{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:6px 14px;max-width:720px;margin-top:26px;text-align:center}
+.lp-more-h{margin:0;font-size:12.5px;font-weight:600;color:var(--ink3)}
+.lp-more ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px}
+.lp-more a{font-size:13.5px;color:var(--ink2);text-decoration:none}
+.lp-more a:hover{color:var(--accent-ink);text-decoration:underline}
+
+@media (max-width:760px){
+  .lp-tiles ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media (max-width:640px){
+  .landing{align-items:flex-start;padding-top:40px}
+  .lp-mk{width:44px;height:44px;border-radius:12px}
+  .lp-title{margin-top:12px}
+  .lp-search{margin-top:22px}
+  .lp-box{height:52px;gap:8px;padding:0 6px 0 14px;border-radius:12px}
+  .lp-go{width:40px;height:40px;padding:0}
+  .lp-go .lp-go-tx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lp-stats{font-size:13px}
+  .lp-stats li + li::before{margin:0 9px}
+  /* 휴대폰에서는 법령 기준일을 따로 한 줄로 — 줄이 넘어가며 둘째 줄이 구분 점으로 시작하지 않게 */
+  .lp-stats .lp-base{flex-basis:100%;justify-content:center}
+  .lp-stats .lp-base::before{display:none}
+  .lp-tiles{margin-top:28px}
+  .lp-tile{padding:14px 13px 13px}
+  .lp-ic{width:34px;height:34px;margin-bottom:4px}
+  .lp-today{align-self:stretch;margin-top:22px}
+  .lp-today-tx{flex:1}
+}
+@media print{
+  .landing{min-height:0;background:none;padding:0}
+  .lp-pop,.lp-ex,.lp-hint,.lp-go{display:none}
+}

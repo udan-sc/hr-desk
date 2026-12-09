@@ -115,6 +115,14 @@ const P = {
     </>
   ),
   favorites: <path d="M6 3h12v18l-6-4-6 4z" />,
+  /* 첫 화면 '4대보험 요율' 칸 — 퍼센트 기호 */
+  rates: (
+    <>
+      <path d="M19 5 5 19" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="17" cy="17" r="2.5" />
+    </>
+  ),
 
   /* 화면 공통 */
   brand: (

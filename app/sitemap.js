@@ -11,6 +11,7 @@ const u = (p) => `${SITE_URL}${p.endsWith('/') ? p : p + '/'}`;
 export default function sitemap() {
   return [
     { url: u('/'), changeFrequency: 'monthly', priority: 1 },
+    { url: u('/today'), changeFrequency: 'daily', priority: 0.9 },
     ...['law', 'calc', 'process', 'calendar', 'docs', 'topic', 'terms', 'changes', 'thresholds', 'favorites', 'cases', 'news', 'qa', 'check', 'updates'].map((p) => ({
       url: u(`/${p}`),
       changeFrequency: 'monthly',

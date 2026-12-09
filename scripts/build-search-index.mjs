@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { CATEGORY_SLUG, CATEGORY_BLURB } from '../lib/categories.js';
 import { MODULES } from '../lib/modules.js';
 import { SITE_URL } from '../lib/site.js';
+import { INS_YEAR } from '../lib/insurance-rates.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
@@ -56,7 +57,17 @@ const MENU_WORDS = {
 };
 
 const palette = [
+  /* '오늘' 대시보드는 모듈 목록에 없는 화면이라 따로 넣는다(사이드 메뉴 맨 위 항목과 같은 이름) */
+  { g: '메뉴', t: '오늘', d: '이번 달 챙길 일·곧 시행되는 개정·인사노무 소식을 한 화면에', k: '홈 대시보드 이번 달 할 일 챙길 일', h: '/today' },
   ...MODULES.map((m) => ({ g: '메뉴', t: m.name, d: cut(m.blurb), k: `${m.short} ${MENU_WORDS[m.slug] || ''}`, h: m.href })),
+  /* 4대보험 요율표 — 노무 계산기 화면 안의 표(lib/insurance-rates.js) */
+  {
+    g: '메뉴',
+    t: '4대보험 요율표',
+    d: `${INS_YEAR}년 국민연금·건강보험·장기요양·고용보험·산재보험 요율과 근로자·사업주 몫`,
+    k: '4대 보험료율 요율 보험료 국민연금 건강보험 장기요양 고용보험 실업급여 산재보험 근로자 공제 사업주 부담',
+    h: '/calc#insurance-rates',
+  },
   ...wizards.map((w) => ({ g: '판정', t: w.title, d: cut(w.intro, 56), k: `판정 도우미 대상 여부 ${w.key}`, h: `/check/${w.key}` })),
   ...qa.map((q) => ({
     g: 'Q&A',

@@ -1,35 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { asset, BASE_PATH } from '../lib/site';
+import { searchIndex as search, LANDING_INPUT_ID } from '../lib/palette-search';
 
 /* 통합 검색 (Ctrl+K). 조문·계산기·절차·캘린더 의무·서식·분야를 한 창에서 찾아 이동한다.
-   색인(public/palette-index.json)은 빌드 때 구워 두고, 처음 열 때 한 번만 내려받는다. */
-
-const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, ' ');
-
-function search(items, q) {
-  const terms = norm(q).split(' ').filter(Boolean);
-  if (!terms.length) return [];
-  const scored = [];
-  for (const it of items) {
-    const title = norm(it.t);
-    const rest = norm(`${it.k || ''} ${it.d || ''}`);
-    let score = 0;
-    let miss = false;
-    for (const term of terms) {
-      if (title.includes(term)) score += 10;
-      else if (rest.includes(term)) score += 3;
-      else { miss = true; break; }
-    }
-    if (miss) continue;
-    if (title.startsWith(norm(q))) score += 6;
-    scored.push([score, it]);
-  }
-  scored.sort((a, b) => b[0] - a[0]);
-  return scored.slice(0, 12).map(([, it]) => it);
-}
+   색인(public/palette-index.json)은 빌드 때 구워 두고, 처음 열 때 한 번만 내려받는다.
+   찾는 규칙은 첫 화면 검색창과 같이 쓴다(lib/palette-search.js). */
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -43,15 +21,22 @@ export default function CommandPalette() {
   const lastFocus = useRef(null);
   const openRef = useRef(false);
   const router = useRouter();
+  const path = usePathname();
+
+  /* 화면이 바뀌면 닫는다(인원 창·서랍 메뉴와 같게). 뒤로 가기로 첫 화면에 오면 상단 막대째 감춰지므로,
+     열린 채 남으면 창은 안 보이는데 뒤 화면 스크롤 잠금(html.pal-lock)만 남는다 */
+  useEffect(() => setOpen(false), [path]);
 
   useEffect(() => {
     openRef.current = open;
   }, [open]);
 
-  /* 어느 페이지에서든 Ctrl+K(맥은 Cmd+K)로 연다 */
+  /* 어느 페이지에서든 Ctrl+K(맥은 Cmd+K)로 연다.
+     첫 화면에는 상단 막대가 없고 큰 검색창이 있으므로 그 검색창이 맡는다(app/landing-search.js) */
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        if (!openRef.current && document.getElementById(LANDING_INPUT_ID)) return;
         e.preventDefault();
         if (!openRef.current) lastFocus.current = document.activeElement;
         setOpen((o) => !o);
@@ -90,7 +75,8 @@ export default function CommandPalette() {
       /* 처음 마운트할 때는 비어 있어 아무 일도 없다. 결과를 골라 다른 화면으로 가면 그 버튼이 없어졌을 수 있어 연결된 것만 */
       const back = lastFocus.current;
       lastFocus.current = null;
-      if (back && back !== document.body && back.isConnected) back.focus?.();
+      /* preventScroll: 넓은 화면은 상단 막대가 따라오지 않아, 초점을 돌려주며 화면이 맨 위로 튀지 않게 */
+      if (back && back !== document.body && back.isConnected) back.focus?.({ preventScroll: true });
     }
     return () => root.classList.remove('pal-lock', 'pal-gutter');
   }, [open]);
@@ -194,7 +180,11 @@ export default function CommandPalette() {
                   role="option"
                   aria-selected={i === sel}
                   className={`pal-item${i === sel ? ' on' : ''}`}
-                  onMouseEnter={() => setSel(i)}
+                  onMouseMove={(e) => {
+                    /* 실제로 마우스를 움직였을 때만 — 목록이 바뀌거나 굴러가 가만히 있는 마우스 밑으로 항목이 오면
+                       브라우저가 움직임 0인 사건을 보내는데, 그때 키보드로 고른 항목을 빼앗지 않게 */
+                    if ((e.movementX || e.movementY) && i !== sel) setSel(i);
+                  }}
                   onClick={() => go(it)}
                 >
                   <span className={`pal-g g-${it.g}`}>{it.g}</span>

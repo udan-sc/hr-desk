@@ -166,7 +166,8 @@ export default function SiteNav({ groups, counts = {} }) {
 
   return (
     <nav className="snav" aria-label="주요 메뉴">
-      <ul className="snav-list">{item('home', '/', '오늘', path === '/')}</ul>
+      {/* '오늘' 대시보드는 /today(사이트 첫 화면 /는 검색 포털이라 사이드 메뉴가 감춰져 있다) */}
+      <ul className="snav-list">{item('home', '/today', '오늘', path === '/today' || path.startsWith('/today/'))}</ul>
       {groups.map((g) => (
         <div key={g.key} className="snav-g">
           <p className="snav-h" id={`snav-${g.key}`}>
@@ -189,7 +190,13 @@ export function TopbarHeight() {
     const bar = document.querySelector('.topbar');
     if (!bar) return undefined;
     const root = document.documentElement;
-    const set = () => root.style.setProperty('--topbar-real', `${bar.offsetHeight}px`);
+    /* 첫 화면(app/page.js)은 막대를 감춰 높이가 0이다 — 0은 적지 않고 직전 값(없으면 CSS의 대략값)을 둔다.
+       0을 적어 두면 첫 화면에서 '4대보험 요율'(/calc#insurance-rates)처럼 #이 붙은 화면으로 갈 때,
+       막대가 다시 보여 새 높이를 재기 전에 Next가 먼저 스크롤해서 목적지 제목이 막대 밑에 깔린다 */
+    const set = () => {
+      const h = bar.offsetHeight;
+      if (h > 0) root.style.setProperty('--topbar-real', `${h}px`);
+    };
     set();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(set);
@@ -207,7 +214,7 @@ export function TopTitle({ groups }) {
   const path = usePathname() || '/';
   let name = '오늘';
   let icon = 'home';
-  if (path !== '/') {
+  if (path !== '/today' && !path.startsWith('/today/')) {
     const m = groups.flatMap((g) => g.items).find((x) => isActive(path, x));
     if (!m) return null;
     name = m.name;
